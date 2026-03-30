@@ -1,0 +1,17 @@
+{
+  "name": "dk-opsx",
+  "description": "OpenSpec integration for spec-driven development — change lifecycle, artifact generation, spec syncing, and CLI wrapper generation from interface specs.",
+  "version": "1.0.0",
+  "author": {
+    "name": "Dzmitry Karneyenka"
+  },
+  "keywords": [
+    "openspec",
+    "spec-driven",
+    "workflow",
+    "artifacts",
+    "cli",
+    "interface-spec",
+    "code-generation"
+  ]
+}

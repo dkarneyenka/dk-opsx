@@ -1,0 +1,97 @@
+name: dk-opsx
+version: 1.0.0
+description: OpenSpec CLI wrapper for spec-driven development
+underlying_tool: openspec
+binary: dk-opsx-cli
+
+resources:
+  changes:
+    description: Change lifecycle operations
+    operations:
+      new:
+        description: Create a new change
+        positional:
+          - { name: NAME, type: string, required: true, description: "Change name" }
+        flags:
+          --schema: { type: string, required: false, description: "Schema override" }
+        maps_to: "openspec new change"
+
+      list:
+        description: List active changes
+        positional: []
+        flags:
+          --json: { type: boolean, required: false, description: "Output as JSON" }
+        maps_to: "openspec list"
+
+      status:
+        description: Show artifact completion status for a change
+        positional: []
+        flags:
+          --change: { type: string, required: true, description: "Change name" }
+          --schema: { type: string, required: false, description: "Schema override" }
+          --json:   { type: boolean, required: false, description: "Output as JSON" }
+        maps_to: "openspec status"
+
+      archive:
+        description: Archive a completed change and update main specs
+        positional:
+          - { name: NAME, type: string, required: true, description: "Change name to archive" }
+        flags: {}
+        maps_to: "openspec archive"
+
+      validate:
+        description: Validate a change proposal
+        positional: []
+        flags:
+          --change: { type: string, required: true, description: "Change name" }
+        maps_to: "openspec validate"
+
+      show:
+        description: Show a change in JSON or markdown format
+        positional:
+          - { name: NAME, type: string, required: false, description: "Change name" }
+        flags:
+          --json: { type: boolean, required: false, description: "Output as JSON" }
+        maps_to: "openspec show"
+
+  artifacts:
+    description: Artifact operations
+    operations:
+      instructions:
+        description: Get enriched instructions for creating an artifact
+        positional:
+          - { name: ARTIFACT_ID, type: string, required: true, description: "Artifact identifier" }
+        flags:
+          --change: { type: string, required: true, description: "Change name" }
+          --schema: { type: string, required: false, description: "Schema override" }
+          --json:   { type: boolean, required: false, description: "Output as JSON" }
+        maps_to: "openspec instructions"
+
+  specs:
+    description: Specification operations
+    operations:
+      list:
+        description: List all specs
+        positional: []
+        flags:
+          --json: { type: boolean, required: false, description: "Output as JSON" }
+        maps_to: "openspec list --specs"
+
+  schemas:
+    description: Workflow schema operations
+    operations:
+      list:
+        description: List available workflow schemas with descriptions
+        positional: []
+        flags: {}
+        maps_to: "openspec schemas"
+
+  project:
+    description: Project initialization
+    operations:
+      init:
+        description: Initialize OpenSpec in a project
+        positional:
+          - { name: PATH, type: string, required: false, description: "Project path (default: cwd)" }
+        flags: {}
+        maps_to: "openspec init"

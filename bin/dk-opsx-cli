@@ -1,0 +1,294 @@
+#!/usr/bin/env bash
+# dk-opsx-cli — OpenSpec CLI wrapper for dk-marketplace
+#
+# Wraps openspec CLI (https://github.com/openspec-dev/openspec)
+# using a namespaced interface to prevent Claude training-data contamination.
+#
+# Each operation validates required inputs and constructs the exact command.
+#
+# Usage: dk-opsx-cli <resource> <operation> [flags]
+#
+# Requires: openspec CLI v1.2.0+ installed via npm/volta
+
+set -euo pipefail
+
+OPSX_BIN="${OPSX_BIN:-openspec}"
+
+if ! command -v "$OPSX_BIN" &>/dev/null; then
+  echo "ERROR: 'openspec' binary not found." >&2
+  echo "Install: npm install -g openspec" >&2
+  exit 1
+fi
+
+# ── helpers ──────────────────────────────────────────────────────────────────
+
+die() { echo "ERROR: $1" >&2; exit 1; }
+
+require_positional() {
+  [[ -n "${1:-}" ]] || die "$2"
+}
+
+# ── changes ──────────────────────────────────────────────────────────────────
+
+cmd_changes_new() {
+  require_positional "${1:-}" "NAME is required. Usage: dk-opsx-cli changes new \"<name>\" [--schema <name>]"
+  local name="$1"; shift
+
+  local schema=""
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+      --schema)  schema="$2"; shift 2 ;;
+      --help|-h) echo "Usage: dk-opsx-cli changes new \"<name>\" [--schema <name>]"; exit 0 ;;
+      *)         die "Unknown flag for changes new: '$1'" ;;
+    esac
+  done
+
+  local -a cmd=("$OPSX_BIN" new change "$name")
+  [[ -n "$schema" ]] && cmd+=(--schema "$schema")
+
+  exec "${cmd[@]}"
+}
+
+cmd_changes_list() {
+  local json=false
+
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+      --json)    json=true; shift ;;
+      --help|-h) echo "Usage: dk-opsx-cli changes list [--json]"; exit 0 ;;
+      *)         die "Unknown flag for changes list: '$1'" ;;
+    esac
+  done
+
+  local -a cmd=("$OPSX_BIN" list)
+  [[ "$json" == true ]] && cmd+=(--json)
+
+  exec "${cmd[@]}"
+}
+
+cmd_changes_status() {
+  local change="" schema="" json=false
+
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+      --change)  change="$2"; shift 2 ;;
+      --schema)  schema="$2"; shift 2 ;;
+      --json)    json=true; shift ;;
+      --help|-h) echo "Usage: dk-opsx-cli changes status --change \"<name>\" [--schema <name>] [--json]"; exit 0 ;;
+      *)         die "Unknown flag for changes status: '$1'" ;;
+    esac
+  done
+
+  [[ -z "$change" ]] && die "--change is required for changes status"
+
+  local -a cmd=("$OPSX_BIN" status --change "$change")
+  [[ -n "$schema" ]] && cmd+=(--schema "$schema")
+  [[ "$json" == true ]] && cmd+=(--json)
+
+  exec "${cmd[@]}"
+}
+
+cmd_changes_archive() {
+  require_positional "${1:-}" "NAME is required. Usage: dk-opsx-cli changes archive \"<name>\""
+  local name="$1"; shift
+
+  exec "$OPSX_BIN" archive "$name"
+}
+
+cmd_changes_validate() {
+  local change=""
+
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+      --change)  change="$2"; shift 2 ;;
+      --help|-h) echo "Usage: dk-opsx-cli changes validate --change \"<name>\""; exit 0 ;;
+      *)         die "Unknown flag for changes validate: '$1'" ;;
+    esac
+  done
+
+  [[ -z "$change" ]] && die "--change is required for changes validate"
+
+  exec "$OPSX_BIN" validate "$change"
+}
+
+cmd_changes_show() {
+  local name="${1:-}"; shift 2>/dev/null || true
+  local json=false
+
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+      --json)    json=true; shift ;;
+      --help|-h) echo "Usage: dk-opsx-cli changes show [<name>] [--json]"; exit 0 ;;
+      *)         die "Unknown flag for changes show: '$1'" ;;
+    esac
+  done
+
+  local -a cmd=("$OPSX_BIN" show)
+  [[ -n "$name" ]] && cmd+=("$name")
+  [[ "$json" == true ]] && cmd+=(--json)
+
+  exec "${cmd[@]}"
+}
+
+# ── artifacts ────────────────────────────────────────────────────────────────
+
+cmd_artifacts_instructions() {
+  require_positional "${1:-}" "ARTIFACT_ID is required. Usage: dk-opsx-cli artifacts instructions <id> --change \"<name>\" [--json]"
+  local artifact_id="$1"; shift
+
+  local change="" schema="" json=false
+
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+      --change)  change="$2"; shift 2 ;;
+      --schema)  schema="$2"; shift 2 ;;
+      --json)    json=true; shift ;;
+      --help|-h) echo "Usage: dk-opsx-cli artifacts instructions <id> --change \"<name>\" [--schema <name>] [--json]"; exit 0 ;;
+      *)         die "Unknown flag for artifacts instructions: '$1'" ;;
+    esac
+  done
+
+  [[ -z "$change" ]] && die "--change is required for artifacts instructions"
+
+  local -a cmd=("$OPSX_BIN" instructions "$artifact_id" --change "$change")
+  [[ -n "$schema" ]] && cmd+=(--schema "$schema")
+  [[ "$json" == true ]] && cmd+=(--json)
+
+  exec "${cmd[@]}"
+}
+
+# ── specs ────────────────────────────────────────────────────────────────────
+
+cmd_specs_list() {
+  local json=false
+
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+      --json)    json=true; shift ;;
+      --help|-h) echo "Usage: dk-opsx-cli specs list [--json]"; exit 0 ;;
+      *)         die "Unknown flag for specs list: '$1'" ;;
+    esac
+  done
+
+  local -a cmd=("$OPSX_BIN" list --specs)
+  [[ "$json" == true ]] && cmd+=(--json)
+
+  exec "${cmd[@]}"
+}
+
+# ── schemas ──────────────────────────────────────────────────────────────────
+
+cmd_schemas_list() {
+  exec "$OPSX_BIN" schemas
+}
+
+# ── project ──────────────────────────────────────────────────────────────────
+
+cmd_project_init() {
+  local path="${1:-}"
+
+  local -a cmd=("$OPSX_BIN" init)
+  [[ -n "$path" ]] && cmd+=("$path")
+
+  exec "${cmd[@]}"
+}
+
+# ── main router ──────────────────────────────────────────────────────────────
+
+resource="${1:-}"
+
+if [[ -z "$resource" || "$resource" == "help" || "$resource" == "--help" || "$resource" == "-h" ]]; then
+  cat <<'EOF'
+dk-opsx-cli — OpenSpec CLI wrapper (delegates to openspec)
+
+Usage:
+  dk-opsx-cli <resource> <operation> [flags]
+
+Resources:
+  changes     new | list | status | archive | validate | show
+  artifacts   instructions
+  specs       list
+  schemas     list
+  project     init
+
+Operations:
+
+  changes new          "<name>" [--schema <name>]
+  changes list         [--json]
+  changes status       --change "<name>" [--schema <name>] [--json]
+  changes archive      "<name>"
+  changes validate     --change "<name>"
+  changes show         [<name>] [--json]
+
+  artifacts instructions  <artifact-id> --change "<name>" [--schema <name>] [--json]
+
+  specs list           [--json]
+
+  schemas list
+
+  project init         [path]
+
+Each operation validates required inputs before calling openspec.
+Add --help to any operation for usage details.
+
+Requires:
+  openspec CLI v1.2.0+ (npm install -g openspec)
+
+EOF
+  exit 0
+fi
+
+shift
+operation="${1:-}"
+
+if [[ -z "$operation" ]]; then
+  die "Missing operation for resource '$resource'. Run 'dk-opsx-cli help'."
+fi
+
+shift || true
+
+case "$resource" in
+  changes)
+    case "$operation" in
+      new)      cmd_changes_new "$@" ;;
+      list)     cmd_changes_list "$@" ;;
+      status)   cmd_changes_status "$@" ;;
+      archive)  cmd_changes_archive "$@" ;;
+      validate) cmd_changes_validate "$@" ;;
+      show)     cmd_changes_show "$@" ;;
+      *)        die "Unknown changes operation: '$operation'. Valid: new | list | status | archive | validate | show" ;;
+    esac
+    ;;
+
+  artifacts)
+    case "$operation" in
+      instructions) cmd_artifacts_instructions "$@" ;;
+      *)            die "Unknown artifacts operation: '$operation'. Valid: instructions" ;;
+    esac
+    ;;
+
+  specs)
+    case "$operation" in
+      list) cmd_specs_list "$@" ;;
+      *)    die "Unknown specs operation: '$operation'. Valid: list" ;;
+    esac
+    ;;
+
+  schemas)
+    case "$operation" in
+      list) cmd_schemas_list "$@" ;;
+      *)    die "Unknown schemas operation: '$operation'. Valid: list" ;;
+    esac
+    ;;
+
+  project)
+    case "$operation" in
+      init) cmd_project_init "$@" ;;
+      *)    die "Unknown project operation: '$operation'. Valid: init" ;;
+    esac
+    ;;
+
+  *)
+    die "Unknown resource: '$resource'. Valid: changes | artifacts | specs | schemas | project. Run 'dk-opsx-cli help'."
+    ;;
+esac
